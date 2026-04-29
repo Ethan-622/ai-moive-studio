@@ -4,7 +4,7 @@
 """
 
 from functools import lru_cache
-from typing import List, Optional
+from typing import List, Dict, Optional
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings
@@ -30,7 +30,18 @@ class Settings(BaseSettings):
         "http://localhost:8080"
     ]
     ALLOWED_HOSTS: List[str] = ["*"]
-
+    
+    # =============================================================================
+    # 第三方鉴权配置
+    # =============================================================================
+    AUTH_HOST: str = "localhost"
+    AUTH_PROCOTOL: str = "https"
+    AUTH_URL: Dict[str, str] = {
+        "authorize": f"{AUTH_PROCOTOL}://{AUTH_HOST}/oauth2/authorize",
+        "accessToken": f"{AUTH_PROCOTOL}://{AUTH_HOST}/oauth2/token",
+        "userInfo": f"{AUTH_PROCOTOL}://{AUTH_HOST}/oauth2/userinfo"
+    }
+    
     # =============================================================================
     # 数据库配置
     # =============================================================================

@@ -47,7 +47,8 @@ dependencies = [
     "celery-types==0.23.0",
     "aiohttp>=3.13.2",
     "faster-whisper>=1.2.1",
-    "opencc-python-reimplemented>=0.1.7"
+    "opencc-python-reimplemented>=0.1.7",
+    "httpx>=0.25.0",
 ]
 
 requires-python = ">=3.11"

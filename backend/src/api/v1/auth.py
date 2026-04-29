@@ -15,6 +15,9 @@ from src.core.database import get_db
 from src.core.security import (
     create_access_token,
     verify_token,
+    authorize_url,
+    exchange_token,
+    refresh_token,
     TokenError
 )
 from src.models.user import User
@@ -174,7 +177,39 @@ async def verify_current_token(
         "user_id": str(current_user.id),
         "username": current_user.username
     }
+    
 
+@router.get("/authorize-url")
+async def get_authorize_url() -> Any:
+    """获取授权URL"""
+    return {"url": authorize_url()}
+
+
+@router.post("/exchange-token", response_model=TokenResponse)
+async def exchange_token_for_access_token(
+    code: str,
+    db: AsyncSession = Depends(get_db)
+) -> Any:
+    """令牌交换"""
+    access_token = exchange_token(code)
+    if not access_token:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="无法获取访问令牌"
+        )
+
+    # 创建访问令牌
+    access_token_expires = timedelta(minutes=settings.JWT_ACCESS_TOKEN_EXPIRE_MINUTES)
+    new_access_token = create_access_token(
+        data={"sub": "external_user", "code": code},
+        expires_delta=access_token_expires
+    )
+    return TokenResponse(
+        access_token=new_access_token,
+        token_type="bearer",
+        expires_in=settings.JWT_ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+        user=None  # 这里可以根据实际情况返回用户信息
+    )
 
 __all__ = [
     "router",

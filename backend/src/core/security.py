@@ -4,7 +4,7 @@
 
 from datetime import datetime, timedelta
 from typing import Any, Dict, Optional
-
+import httpx
 from jose import JWTError, jwt
 from passlib.context import CryptContext
 
@@ -102,12 +102,70 @@ def verify_websocket_token(token: str) -> Dict[str, Any]:
     return verify_token(token)
 
 
+def authorize_url() -> str:
+    """生成授权URL - 这里可以根据实际需求构建URL"""
+    # 例如，可以返回一个OAuth2授权URL，或者其他认证服务的URL
+    return settings.AUTH_URL["authorize"]
+
+def exchange_token(code: str) -> str:
+    """令牌交换 - 使用第三方授权码与第三方服务交换访问令牌"""
+    # 这里可以实现授权码换取令牌逻辑
+    url = settings.AUTH_URL["accessToken"]
+    
+    with httpx.Client(
+        timeout=10.0
+        ) as client:
+        response = client.post(
+            url, 
+            data={"code": code})
+        if response.status_code != 200:
+            raise TokenError("无法获取访问令牌")
+    
+        data = response.json()
+        try:
+            return data.get("access_token")
+        except Exception as e:
+            raise TokenError(f"无法获取访问令牌: {str(e)}")
+    
+    return None
+
+
+def refresh_token(refresh_token: str) -> str:
+    """刷新令牌 - 使用刷新令牌获取新的访问令牌"""
+    # 这里可以实现刷新令牌逻辑
+    try:
+        return refresh_token
+    except Exception as e:
+        raise TokenError(f"无法刷新令牌: {str(e)}")
+
+
+
+def get_user_info(access_token: str) -> Dict[str, Any]:
+    """获取用户信息 - 使用访问令牌从第三方服务获取用户信息"""
+    # 这里可以实现使用访问令牌获取用户信息的逻辑
+    with httpx.Client(
+        timeout=10.0
+        ) as client:
+        response = client.get(
+            settings.AUTH_URL["userInfo"],
+            headers={"Authorization": f"Bearer {access_token}"}
+        )
+        if response.status_code != 200:
+            raise TokenError("无法获取用户信息")
+        
+        return response.json()
+    return None
+
+
 __all__ = [
     "verify_password",
     "get_password_hash",
     "create_access_token",
     "verify_token",
     "verify_websocket_token",
+    "authorize_url",
+    "exchange_token",
+    "refresh_token",
     "SecurityError",
     "TokenError",
 ]
